@@ -1,0 +1,99 @@
+/* 課表＆結業證書產生器 — 主程式
+ * 資料在 js/data/ 底下：campuses.js（分校）、holidays.js（休假日）、courses.js（課程與課綱）
+ * 這個檔案只放程式邏輯，一般調整課綱或休假日不需要改這裡。
+ */
+var st={campus:"館前分校",city:"台北市",prog:"退輔會"};
+var $=function(i){return document.getElementById(i)};
+function tabs(el,list,key){el.innerHTML="";list.forEach(function(v){var b=document.createElement("button");b.textContent=v;if(st[key]===v)b.className="on";b.onclick=function(){st[key]=v;if(key==="campus"){$("campusName").value=CAMPUS[v].name;$("campusAddr").value=CAMPUS[v].addr}init()};el.appendChild(b)})}
+function init(){tabs($("cityTabs"),["台北市","新北市"],"city");tabs($("campusTabs"),Object.keys(CAMPUS),"campus");tabs($("progTabs"),["退輔會","二度就業婦女自主訓練"],"prog");showMeta();applyProg()}
+function cur(){var ds=[],lb="";"日一二三四五六".split("").forEach(function(n,i){var e=$("d"+i);if(e&&e.checked){ds.push(i);lb+=n}});var t=st.prog==="退輔會",n=parseInt($("csess").value,10);return{name:($("cname").value==="__other"?$("cother").value:$("cname").value).trim(),sessions:n,hours:n*(t?3:2),days:ds,dayLabel:lb,fee:t?40000:0}}
+function fillCourses(){if(st._p===st.prog)return;st._p=st.prog;var c=$("cname");c.innerHTML='<option value="">請選擇課程</option>';(st.prog==="退輔會"?COURSE_LIST:COURSE_LIST2).forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=k;c.appendChild(o)});var oo=document.createElement("option");oo.value="__other";oo.textContent="其他（自行輸入課程名稱）";c.appendChild(oo);$("cother").style.display="none";$("syl").value=""}
+function applyProg(){fillCourses();var t=st.prog==="退輔會";$("feeLb").style.display=t?"":"none";$("cfee").value=t?"NT$ 40,000":"";$("csess").value=t?"65":"20";$("chrs").value=t?"195":"40"}
+function showMeta(){if($("dayBox").innerHTML)return;var h="";"日一二三四五六".split("").forEach(function(n,i){h+='<label style="display:inline-block;margin-right:10px"><input type="checkbox" id="d'+i+'" style="width:auto"'+([1,3,5].indexOf(i)>-1?" checked":"")+'> '+n+'</label>'});$("dayBox").innerHTML=h}
+function parseRoc(s){s=String(s||"").replace(/[０-９]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-65248)}).replace(/[年月\/／\-－．。\s]+/g,".").replace(/日/g,"").replace(/[^0-9.]/g,"").replace(/\.+$/,"");var y,m,d,p;if(s.indexOf(".")>-1){p=s.split(".").map(Number);y=p[0];m=p[1];d=p[2]}else if(s.length===6){y=+s.slice(0,2);m=+s.slice(2,4);d=+s.slice(4,6)}else if(s.length===7){y=+s.slice(0,3);m=+s.slice(3,5);d=+s.slice(5,7)}else return null;if(!y||!m||!d)return null;return new Date(y+1911,m-1,d)}
+function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function roc(d){return "民國 "+(d.getFullYear()-1911)+" 年 "+(d.getMonth()+1)+" 月 "+d.getDate()+" 日"}
+function esc(s){return String(s).replace(/[&<>]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c]})}
+function warn(m){var e=$("err");e.textContent=m;try{e.scrollIntoView({block:"center"})}catch(x){}}
+function build(){
+ $("err").textContent="";
+ var c=cur(),sd=parseRoc($("start").value);
+ if(!c.name||!(c.sessions>0)||!c.days.length){warn("請先選擇「課程名稱」，並至少勾選一個上課日");return}
+ if(st.prog==="退輔會"&&c.sessions<65){warn("退輔會課程至少需 65 堂（195 小時）");return}
+ if(!sd){warn("請輸入正確的「第一堂日期」（民國），例如 115.1.5");return}
+ if(!$("name").value.trim()){warn("請輸入「姓名」");return}
+ var hol={};$("hol").value.split(/\s+/).forEach(function(x){if(x)hol[x]=1});
+ var per=c.hours/c.sessions,list=[],d=new Date(sd),wk="日一二三四五六";
+ while(list.length<c.sessions){if(c.days.indexOf(d.getDay())>-1&&!hol[iso(d)])list.push(new Date(d));d.setDate(d.getDate()+1)}
+ var end=list[list.length-1],cd=parseRoc($("certDate").value)||end;
+ var rows="";list.forEach(function(x,i){rows+="<tr><td>"+(i+1)+"</td><td>"+roc(x)+"</td><td>"+wk[x.getDay()]+"</td><td>"+per+"</td><td style=\"text-align:left\">"+esc(($("syl").value.split("\n")[i]||"").trim())+"</td></tr>"});
+ var camp=esc($("campusName").value),addr=esc($("campusAddr").value),tag=st.prog==="退輔會"?"退輔會課程":"二度就業婦女自主訓練";
+ var b=parseRoc($("birth").value);
+ $("out").innerHTML=
+ '<div class="doc"><h2 style="text-align:center;margin-top:0">'+esc(c.name)+'　課程時間表</h2>'+
+ '<p>申請地區：'+st.city+'｜上課分校：'+camp+'<br>訓練類別：'+tag+'｜課程：'+esc(c.name)+'｜學員：'+esc($("name").value)+'（學號 '+esc($("sid").value)+'）<br>'+(c.fee?'課程費用：NT$ '+c.fee.toLocaleString()+'｜':'')+'共 '+c.sessions+' 堂 '+c.hours+' 小時｜上課日：'+c.dayLabel+'<br>訓練期間：'+roc(sd)+' 至 '+roc(end)+'</p>'+
+ '<div class="scroll"><table><tr><th>堂次</th><th>日期</th><th>星期</th><th>時數</th><th>課綱內容</th></tr>'+rows+'</table></div></div>'+
+ '<div class="doc"><div class="cert"><div style="font-size:20px">聯成電腦股份有限公司</div><h2>結業證書</h2>'+
+ '<p>茲證明 <b>'+esc($("name").value)+'</b>（學號：'+esc($("sid").value)+'；身分證字號：'+esc($("pid").value)+(b?'；出生：'+roc(b):'')+'）參加本機構辦理之「'+esc(c.name)+'」（'+tag+'），訓練期間自'+roc(sd)+'起至'+roc(end)+'止，共計 '+c.sessions+' 堂、'+c.hours+' 小時，經考核成績合格，准予結業，特此證明。</p>'+
+ '<div class="sig">聯成電腦股份有限公司<br>'+roc(cd)+'</div></div></div>';
+ setPdf();
+ $("out").scrollIntoView({behavior:"smooth"});
+}
+$("hol").value=HOL;$("campusName").value=CAMPUS[st.campus].name;$("campusAddr").value=CAMPUS[st.campus].addr;
+
+$("cname").onchange=function(){var k=this.value;$("cother").style.display=k==="__other"?"":"none";$("syl").value=SYL[k]?SYL[k].join("\n"):""};
+var dl=null,standalone=!(window.claude&&window.claude.use);
+function setPdf(){$("pdf").disabled=!((dl||standalone)&&$("out").querySelector(".doc"))}
+if(!standalone){try{window.claude.use("downloads").then(function(d){dl=d;if(!d)$("pdfmsg").textContent="此環境無法下載 PDF";setPdf()}).catch(function(){$("pdfmsg").textContent="此環境無法下載 PDF"})}catch(e){}}
+function saveBlob(name,blob){
+ if(dl)return dl.save({filename:name,data:blob});
+ var u=URL.createObjectURL(blob),x=document.createElement("a");x.href=u;x.download=name;document.body.appendChild(x);x.click();
+ setTimeout(function(){URL.revokeObjectURL(u);x.remove()},1500);return Promise.resolve();
+}
+function fname(s){return String(s).replace(/[^\u4e00-\u9fa5A-Za-z0-9_ ().-]+/g,"_").trim()}
+async function makePdf(){
+ var docs=$("out").querySelectorAll(".doc");if(!docs.length)return null;
+ var host=document.createElement("div");host.style.cssText="position:fixed;left:-10000px;top:0;width:794px;background:#fff";
+ docs.forEach(function(d){var c=d.cloneNode(true),ls=!!d.querySelector(".cert");c.style.cssText=(ls?"width:1123px;height:794px;":"width:794px;")+"box-sizing:border-box;margin:0;border:0;border-radius:0;page-break-after:auto";var ct=c.querySelector(".cert");if(ct){ct.style.aspectRatio="auto";ct.style.height="100%"}host.appendChild(c)});
+ document.body.appendChild(host);
+ try{
+  if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+  var J=window.jspdf.jsPDF,pdf=new J({unit:"mm",format:"a4"}),first=true,S=2,pageH=1040,cl=host.querySelectorAll(".doc");
+  for(var i=0;i<cl.length;i++){
+   var el=cl[i],H=el.offsetHeight,top=el.getBoundingClientRect().top,land=!!el.querySelector(".cert"),W=land?1123:794;
+   var cv=await html2canvas(el,{scale:S,backgroundColor:"#ffffff",logging:false,windowWidth:W});
+   var br=[];el.querySelectorAll("tr").forEach(function(tr){br.push(tr.getBoundingClientRect().bottom-top)});
+   var start=0;
+   while(start<H-1){
+    var end=Math.min(H,start+pageH);
+    if(end<H){var best=0;br.forEach(function(b){if(b>start+40&&b<=end)best=b});if(best)end=best}
+    var sy=Math.round(start*S),sh=Math.min(Math.round((end-start)*S),cv.height-sy);
+    if(sh<=0)break;
+    var sc=document.createElement("canvas");sc.width=cv.width;sc.height=sh;
+    var cx=sc.getContext("2d");cx.fillStyle="#fff";cx.fillRect(0,0,sc.width,sc.height);
+    cx.drawImage(cv,0,sy,cv.width,sh,0,0,cv.width,sh);
+    if(!first)pdf.addPage("a4",land?"landscape":"portrait");first=false;
+    pdf.addImage(sc.toDataURL("image/jpeg",0.92),"JPEG",0,land?0:10,land?297:210,(land?297:210)*sh/cv.width);
+    start=end;
+   }
+  }
+  return pdf.output("blob");
+ }finally{document.body.removeChild(host)}
+}
+$("pdf").onclick=async function(){
+ if(!dl&&!standalone)return;
+ var b=this;b.disabled=true;$("pdfmsg").textContent="PDF 產生中，請稍候…";
+ try{
+  var blob=await makePdf();
+  if(!blob){$("pdfmsg").textContent="請先產生課表與證書";return}
+  var nm=fname($("name").value||"學員")+"_"+fname(cur().name||"課程")+"_課表與結業證書.pdf";
+  $("pdfmsg").textContent="";
+  await saveBlob(nm,blob);
+  $("pdfmsg").textContent="已提供下載";
+ }catch(e){
+  $("pdfmsg").textContent=(e&&e.code==="declined")?"已取消下載":"下載失敗，請再試一次";
+ }finally{setPdf()}
+};
+$("go").onclick=build;
+$("reset").onclick=function(){["name","sid","pid","birth","start","certDate"].forEach(function(i){$(i).value=""});$("out").innerHTML="";setPdf()};
+init();

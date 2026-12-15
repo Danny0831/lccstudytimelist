@@ -1,0 +1,13 @@
+# 系統檔案
+.DS_Store
+Thumbs.db
+desktop.ini
+# 編輯器
+.vscode/
+.idea/
+*.swp
+# 學員個資（請勿放進版控）
+*.pdf
+*.xlsx
+*.csv
+個資/

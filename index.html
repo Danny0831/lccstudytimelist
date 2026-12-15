@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>課表＆結業證書產生器</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="vendor/html2canvas.min.js"></script>
+<script src="vendor/jspdf.umd.min.js"></script>
+</head>
+<body>
+<div class="wrap">
+<div class="noprint">
+<h1>課表＆結業證書產生器</h1>
+<p class="sub">臺北市／新北市申請｜退輔會｜二度就業婦女自主訓練</p>
+<div class="card">
+<label>申請地區（補助主管機關）</label><div class="tabs" id="cityTabs"></div><label>上課分校</label><div class="tabs" id="campusTabs"></div>
+<div class="tabs" id="progTabs"></div>
+<div class="grid">
+<label>課程名稱<select id="cname"><option value="">請選擇課程</option></select><input id="cother" placeholder="輸入課程名稱" style="display:none"></label>
+<label>姓名<input id="name"></label>
+<label>學號<input id="sid"></label>
+<label>身分證字號<input id="pid"></label>
+<label>出生年月日（民國）<input id="birth" placeholder="730818 或 73.8.18"></label>
+<label>第一堂日期（民國）<input id="start" placeholder="115.1.5"></label>
+<label id="feeLb">課程費用<input id="cfee" disabled></label><label>總堂數<input id="csess" disabled></label><label>總時數<input id="chrs" disabled></label>
+<label>上課日（可複選）<div class="fixed" id="dayBox" style="font-weight:400"></div></label>
+</div>
+
+<label style="margin-top:12px">課綱內容（每行一堂，依序對應第 1、2、3…堂）<textarea id="syl" rows="6" placeholder="第1行＝第1堂的課綱內容
+第2行＝第2堂的課綱內容
+…"></textarea></label>
+<details><summary>分校資訊與假日設定（可編輯）</summary>
+<div class="grid" style="margin-top:8px">
+<label>分校名稱<input id="campusName"></label>
+<label>分校地址<input id="campusAddr" placeholder="請填入地址"></label>
+<label>證書日期（留空＝最後一堂）<input id="certDate" placeholder="115.4.30"></label>
+</div>
+<label style="margin-top:8px">休假日（每行一個 YYYY-MM-DD，已依人事行政總處 115、116 年辦公日曆設定，兩年皆無補班日）<textarea id="hol" rows="6"></textarea></label>
+</details>
+<div class="row"><button class="btn" id="go">產生課表與證書</button><button class="btn alt" id="pdf" disabled>下載 PDF</button><button class="btn alt" id="reset">清除重填</button><span class="note" id="pdfmsg"></span><div id="err" style="width:100%;color:#c0392b;font-weight:600"></div></div>
+<p class="note">已排除設定中的休假日，非上課日會自動順延。產生課表與證書後，可按「下載 PDF」存檔，課表和結業證書會合併成一份 PDF。</p>
+</div>
+</div>
+<div id="out"></div>
+</div>
+<script src="js/data/campuses.js"></script>
+<script src="js/data/holidays.js"></script>
+<script src="js/data/courses.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
